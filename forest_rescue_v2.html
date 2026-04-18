@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+<!-- ============================================================
+     2D FOREST RESCUE — Complete Game File
+     Version: 2.0  |  Multiplayer + Leaderboard Edition
+     ============================================================
+     HOW TO CUSTOMISE THIS FILE:
+     1. Search for [ASSET] tags to swap images/sounds
+     2. Search for [CONFIG] tags to change game settings
+     3. Search for [TRIVIA] tag to edit questions
+     4. Search for [STYLE] tag to change colours/fonts
+     5. Search for [LEADERBOARD] tag for score storage settings
+     ============================================================ -->
+
+<title>Rescue The Hiker</title> <!-- [CONFIG] Change game title here -->
+
+<!-- ============================================================
+     [STYLE] GLOBAL STYLES
+     Modify colours, fonts and layout here.
+     ============================================================ -->
+<style>
+
+  /* [STYLE] Page background colour */
+  body {
+    background: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: 'Rubik', sans-serif; /* [STYLE] Change global font here */
+    padding: 8px;
+    min-height: 100vh;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* [STYLE] Main game wrapper max width */
+  #wrap { width: 100%; max-width: 720px; }
+
+  /* [STYLE] HUD bar above canvas */
+  #hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 4px;
+    font-size: 13px;
+    color: #ccc;
+    flex-wrap: wrap;
+    gap: 4px;
+    background: #1a1a1a; /* [STYLE] HUD background */
+    border-radius: 8px 8px 0 0;
+    border: 1px solid #333;
+    border-bottom: none;
+  }
+
+  /* [STYLE] Canvas border and shape */
+  #cv {
+    display: block;
+    width: 100%;
+    border-radius: 0 0 12px 12px;
+    border: 1px solid #333;
+    touch-action: none;
+  }
+
+  /* [STYLE] Player turn indicator banner */
+  #turn-banner {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 0;
+    color: #aed581;
+    background: #1a2a1a;
+    border: 1px solid #333;
+    border-top: none;
+    border-bottom: none;
+  }
+
+  /* [STYLE] Overlay panels (start screen, game over, etc.) */
+  .ov {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    border-radius: 0 0 12px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    background: rgba(0,0,0,0.88); /* [STYLE] Overlay background opacity */
+  }
+
+  /* [STYLE] Overlay title text */
+  .ot { font-size: 20px; font-weight: 600; color: #fff; text-align: center; }
+
+  /* [STYLE] Overlay subtitle/description text */
+  .os { font-size: 12px; color: rgba(255,255,255,0.58); text-align: center; max-width: 320px; line-height: 1.6; }
+
+  /* [STYLE] Primary button (green) */
+  .pb {
+    padding: 9px 22px;
+    font-size: 14px;
+    font-weight: 500;
+    background: #2e7d32; /* [STYLE] Primary button colour */
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .pb:hover { background: #388e3c; }
+
+  /* [STYLE] Secondary button (outlined) */
+  .pb2 {
+    padding: 7px 18px;
+    font-size: 13px;
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .pb2:hover { background: rgba(255,255,255,0.1); }
+
+  /* [STYLE] Trivia overlay */
+  #trivia-box {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(4,16,4,0.97); /* [STYLE] Trivia panel background */
+    border-radius: 0 0 12px 12px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 16px;
+  }
+  #trivia-box.show { display: flex; }
+
+  /* [STYLE] Trivia answer buttons */
+  .tans {
+    padding: 9px 12px;
+    background: rgba(255,255,255,0.07);
+    color: #fff;
+    border: 0.5px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+    line-height: 1.4;
+    width: 100%;
+    transition: background 0.12s;
+  }
+  .tans:hover { background: rgba(255,255,255,0.16); }
+  .tans.correct { background: rgba(56,142,60,0.55); border-color: #4caf50; }
+  .tans.wrong   { background: rgba(183,28,28,0.55); border-color: #c62828; }
+
+  /* [STYLE] Trivia timer bar */
+  #tbar-wrap { width: 100%; max-width: 500px; height: 7px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; }
+  #tbar { height: 100%; background: #4caf50; border-radius: 4px; transition: width 0.12s linear; }
+
+  /* [STYLE] Dig progress bar */
+  #dig-wrap { position: absolute; bottom: 55px; left: 50%; transform: translateX(-50%); width: 170px; display: none; text-align: center; }
+  #dig-bg { width: 100%; height: 11px; background: rgba(255,255,255,0.18); border-radius: 5px; overflow: hidden; margin-top: 3px; }
+  #dig-fill { height: 100%; width: 0%; background: #f5c542; border-radius: 5px; } /* [STYLE] Dig bar colour */
+
+  /* [STYLE] Floating effect message */
+  #eff {
+    position: absolute;
+    top: 30%; left: 50%;
+    transform: translateX(-50%);
+    font-size: 18px; font-weight: 600;
+    color: #fff;
+    opacity: 0;
+    background: rgba(0,0,0,0.65);
+    padding: 7px 14px;
+    border-radius: 8px;
+    pointer-events: none;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  /* [STYLE] Legend below canvas */
+  #legend { display: flex; gap: 10px; font-size: 11px; color: #666; padding: 5px 2px; flex-wrap: wrap; }
+  .li { display: flex; align-items: center; gap: 3px; }
+  .lc { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* [STYLE] Leaderboard table rows */
+  .lb-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 14px; border-radius: 7px; width: 100%; max-width: 380px; font-size: 13px; color: #fff; }
+  .lb-row:nth-child(odd) { background: rgba(255,255,255,0.06); }
+  .lb-rank { width: 30px; color: rgba(255,255,255,0.45); font-size: 12px; }
+  .lb-name { flex: 1; padding: 0 8px; }
+  .lb-score { font-weight: 600; color: #81c784; }
+  .lb-medal { font-size: 14px; width: 22px; }
+
+  /* [STYLE] Player name input on game over screen */
+  input.name-in {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #fff;
+    font-size: 14px;
+    width: 200px;
+    outline: none;
+    text-align: center;
+  }
+
+  /* [STYLE] Player select screen buttons */
+  .player-card {
+    padding: 12px 20px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+    min-width: 120px;
+    transition: background 0.15s;
+  }
+  .player-card:hover { background: rgba(255,255,255,0.16); }
+  .player-card.active { border-color: #4caf50; background: rgba(76,175,80,0.2); }
+
+</style>
+</head>
+<body>
+
+<div id="wrap">
+
+  <!-- ============================================================
+       HUD (Heads-Up Display) — shown during gameplay
+       [CONFIG] Add or remove HUD elements here
+       ============================================================ -->
+  <div id="hud">
+    <span id="sc">Mata: 0</span>
+    <span id="lv">Nyawa: 5.0</span>
+    <span id="inv-hud"></span>
+    <span id="cp-hud">Pusat: 0/3</span>
+    <span id="q-hud">Soalan: 0/8</span>
+  </div>
+
+  <!-- Player turn indicator (multiplayer) -->
+  <div id="turn-banner">Pemain 1 — Giliran Anda</div>
+
+  <div style="position:relative;">
+
+    <!-- Main game canvas -->
+    <!-- [CONFIG] Change canvas width/height here (also update W and H constants in JS) -->
+    <canvas id="cv" width="720" height="420"></canvas>
+
+    <!-- ============================================================
+         START / PLAYER SELECT SCREEN
+         [STYLE] Edit intro text and layout here
+         ============================================================ -->
+    <div class="ov" id="start-ov">
+      <!-- [ASSET] Replace with <img> tag for a custom title logo -->
+      <div class="ot">2D Forest Rescue</div>
+      <div class="os">Selamatkan pendaki yang terperangkap di dalam gua! Elak halangan, kumpul beri, jawab trivia dan selamatkan mangsa.</div>
+      <div class="os" style="font-size:11px;color:rgba(255,255,255,0.38);margin-top:2px;">
+        Kiri/Kanan — bergerak &nbsp;|&nbsp; Atas/W — lompat &nbsp;|&nbsp; Bawah — menggali<br>
+        Mobile: Sentuh kiri/kanan &bull; Ketuk dua kali untuk lompat &bull; Tahan untuk menggali
+      </div>
+
+      <!-- Player count selector -->
+      <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-top:6px;">Bilangan Pemain:</div>
+      <div style="display:flex;gap:10px;">
+        <!-- [CONFIG] Change max player count by adding/removing player-card buttons -->
+        <div class="player-card active" onclick="setPlayerCount(1,this)">1 Pemain</div>
+        <div class="player-card" onclick="setPlayerCount(2,this)">2 Pemain</div>
+        <div class="player-card" onclick="setPlayerCount(3,this)">3 Pemain</div>
+        <div class="player-card" onclick="setPlayerCount(4,this)">4 Pemain</div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <button class="pb" id="startBtn">Mula Misi</button>
+        <button class="pb2" id="lbBtnMain">Papan Markah</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         GAME OVER SCREEN
+         [STYLE] Edit game over text and layout here
+         ============================================================ -->
+    <div class="ov" id="over-ov" style="display:none;">
+      <div class="ot">Misi Gagal</div>
+      <div class="os" id="over-msg">pendaki masih terperangkap.</div>
+      <div id="over-sc" style="font-size:16px;font-weight:500;color:#81c784;margin:4px 0;"></div>
+      <!-- Name entry for leaderboard -->
+      <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px;">Masukkan nama untuk papan markah:</div>
+      <input class="name-in" id="player-name-in" maxlength="16" placeholder="Nama anda" value="Penolong"/>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="pb" id="saveScoreBtn">Simpan Markah</button>
+        <button class="pb2" id="restartBtn">Cuba Lagi</button>
+        <button class="pb2" id="lbBtnOver">Papan Markah</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         WIN SCREEN
+         [STYLE] Edit victory text and layout here
+         ============================================================ -->
+    <div class="ov" id="win-ov" style="display:none;background:rgba(0,40,0,0.95);">
+      <!-- [ASSET] Replace with a victory image/animation -->
+      <div style="font-size:30px;">🎉</div>
+      <div class="ot">Misi Berjaya!</div>
+      <div class="os" id="win-method"></div>
+      <div id="win-sc" style="font-size:16px;font-weight:500;color:#81c784;margin:4px 0;"></div>
+      <div style="font-size:12px;color:rgba(255,255,255,0.5);">Masukkan nama untuk papan markah:</div>
+      <input class="name-in" id="win-name-in" maxlength="16" placeholder="Nama anda" value="Penolong"/>
+      <div style="display:flex;gap:8px;margin-top:4px;">
+        <button class="pb" id="winSaveBtn">Simpan Markah</button>
+        <button class="pb2" id="winBtn">Main Semula</button>
+        <button class="pb2" id="lbBtnWin">Papan Markah</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         PLAYER TRANSITION SCREEN (multiplayer)
+         Shown between player turns
+         ============================================================ -->
+    <div class="ov" id="next-player-ov" style="display:none;">
+      <div class="ot" id="next-player-title">Giliran Pemain 2</div>
+      <div class="os" id="next-player-score"></div>
+      <div class="os">Serahkan peranti kepada pemain seterusnya.</div>
+      <button class="pb" id="nextPlayerBtn">Saya Bersedia!</button>
+    </div>
+
+    <!-- ============================================================
+         LEADERBOARD SCREEN
+         [LEADERBOARD] Edit display and sorting here
+         ============================================================ -->
+    <div class="ov" id="lb-ov" style="display:none;">
+      <div class="ot">Papan Markah</div>
+      <div id="lb-list" style="width:100%;display:flex;flex-direction:column;gap:3px;align-items:center;margin-top:6px;max-height:260px;overflow-y:auto;"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="pb2" id="lb-close">Tutup</button>
+        <!-- [LEADERBOARD] Remove clear button in production if desired -->
+        <button class="pb2" id="lb-clear" style="color:#f44;border-color:#f44;">Padam Semua</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         TRIVIA PANEL
+         [TRIVIA] Edit question styling here
+         ============================================================ -->
+    <div id="trivia-box">
+      <div id="t-label" style="font-size:11px;color:#aed581;letter-spacing:0.5px;text-transform:uppercase;"></div>
+      <div id="t-time" style="font-size:11px;color:rgba(255,255,255,0.42);"></div>
+      <div id="tbar-wrap"><div id="tbar"></div></div>
+      <div id="tq" style="font-size:13px;font-weight:500;color:#fff;text-align:center;max-width:520px;line-height:1.6;margin:4px 0;"></div>
+      <div id="tgrid" style="display:flex;flex-direction:column;gap:6px;width:100%;max-width:520px;"></div>
+      <div id="t-hint" style="font-size:11px;color:rgba(255,255,255,0.32);margin-top:2px;"></div>
+    </div>
+
+    <!-- Dig progress bar -->
+    <div id="dig-wrap">
+      <div style="font-size:11px;color:#fff;" id="dig-label">Menggali...</div>
+      <div id="dig-bg"><div id="dig-fill"></div></div>
+    </div>
+
+    <!-- Floating effect text -->
+    <div id="eff"></div>
+
+  </div><!-- end canvas wrapper -->
+
+  <!-- Legend below canvas -->
+  <div id="legend">
+    <div class="li"><div class="lc" style="background:#e53935;"></div>Beri Merah (+½ nyawa)</div>
+    <div class="li"><div class="lc" style="background:#7b1fa2;"></div>Beri Ungu (-½ nyawa)</div>
+    <div class="li"><div class="lc" style="background:#f5c542;"></div>Beri Emas (+1 nyawa)</div>
+    <div class="li"><div class="lc" style="background:#ff9800;"></div>Pusat Kawalan</div>
+    <div class="li"><div class="lc" style="background:#a0790a;"></div>Peti Misteri</div>
+  </div>
+
+</div><!-- end #wrap -->
+
+
+<!-- ============================================================
+     JAVASCRIPT — GAME ENGINE
+     ============================================================ -->
+<script>
+
+/* ============================================================
+   [CONFIG] GAME CONSTANTS
+   Modify these values to change core gameplay feel.
+   ============================================================ */
+const W = 720;           // [CONFIG] Canvas width (match canvas HTML attribute)
+const H = 420;           // [CONFIG] Canvas height (match canvas HTML attribute)
+const GY = H - 55;       // [CONFIG] Ground Y position (higher = shorter ground)
+const LW = 4200;         // [CONFIG] Total level width (lon ger = bigger level)
+const GRAV = 0.55;       // [CONFIG] Gravity strength (higher = falls faster)
+const JF = -13;          // [CONFIG] Jump force (more negative = jumps higher)
+const PLAYER_SPEED = 3.6;// [CONFIG] Walking speed
+const MAX_LIVES = 5;     // [CONFIG] Starting lives per player
+const MAX_Q = 8;         // [CONFIG] Trivia questions per game session
+const TRIVIA_TIME = 20;  // [CONFIG] Seconds to answer each trivia question
+const SHOVEL_DIG_TIME = 5;   // [CONFIG] Seconds to dig with shovel
+const HANDS_DIG_TIME = 10;   // [CONFIG] Seconds to dig without shovel
+const SHOVEL_BONUS = 100;    // [CONFIG] Bonus points for shovel dig
+const HANDS_BONUS = 85;      // [CONFIG] Bonus points for bare-hands dig
+const MAX_PLAYERS = 50;       // [CONFIG] Maximum supported players in multiplayer
+
+
+/* ============================================================
+   [ASSET] IMAGE / SPRITE ASSETS
+   Replace null with new Image() and set .src to your file path.
+   Example:
+     const IMG_BG = new Image(); IMG_BG.src = 'assets/background.png';
+   If an image is null, the game draws a placeholder shape instead.
+   ============================================================ */
+
+// [ASSET] Background image — drawn to fill entire canvas each frame
+// Expected size: same as canvas (720 x 420 px recommended)
+const IMG_BG = new Image();
+IMG_BG.src = 'assets/bg.png';      // Change to new image
+// Usage example: const IMG_BG = new Image(); IMG_BG.src = 'assets/bg_forest.png';
+
+// [ASSET] Player spritesheet — single image used for all players
+// The game will tint each player a different colour automatically
+// Expected size: 64 x 64 px per frame (single standing frame is fine)
+const IMG_PLAYER = new Image();
+IMG_PLAYER.src = 'assets/player2.png';   // Change to new image
+// Usage example: const IMG_PLAYER = new Image(); IMG_PLAYER.src = 'assets/rescuer.png';
+
+// [ASSET] Hiker (NPC in cave) image — 40 x 60 px recommended
+const IMG_HIKER = new Image();    // New image for trapped hiker in cave
+IMG_HIKER.src = 'assets/old_man.png';   // Change to new image
+
+// [ASSET] Falling tree image — 80 x 120 px recommended
+const IMG_TREE = new Image();
+IMG_TREE.src = 'assets/broken_branch.png';
+
+// [ASSET] Rolling log image — 60 x 30 px recommended
+const IMG_LOG = new Image();
+IMG_LOG.src = 'assets/log.png';
+
+// [ASSET] Red berry image — 24 x 24 px recommended
+const IMG_BERRY_RED = null;
+
+// [ASSET] Purple berry image — 24 x 24 px recommended
+const IMG_BERRY_PURPLE = null;
+
+// [ASSET] Golden berry image — 24 x 24 px recommended
+const IMG_BERRY_GOLD = null;
+
+// [ASSET] Chest (closed) image — 40 x 36 px recommended
+const IMG_CHEST = new Image();
+IMG_CHEST.src = 'assets/chest.png';
+
+// [ASSET] Shovel pickup image — 24 x 40 px recommended
+const IMG_SHOVEL = null;
+
+// [ASSET] Cave entrance image — 100 x 140 px recommended
+const IMG_CAVE = null;
+
+// [ASSET] Checkpoint flag image (active) — 32 x 80 px recommended
+const IMG_FLAG_ACTIVE = null;
+
+// [ASSET] Checkpoint flag image (completed) — 32 x 80 px recommended
+const IMG_FLAG_DONE = null;
+
+
+/* ============================================================
+   [ASSET] SOUND EFFECTS
+   Replace null with an Audio object pointing to your sound file.
+   Example:
+     const SFX_JUMP = new Audio('assets/jump.mp3');
+   Set SFX_ENABLED = false to silence all sounds.
+   ============================================================ */
+const SFX_ENABLED = false; // [CONFIG] Set to true to enable sounds
+
+const SFX_JUMP   = null; // [ASSET] Jump sound (short, ~0.2s)
+const SFX_HIT    = null; // [ASSET] Player hit sound
+const SFX_BERRY  = null; // [ASSET] Berry collect sound
+const SFX_CHEST  = null; // [ASSET] Chest open sound
+const SFX_WIN    = null; // [ASSET] Victory sound
+const SFX_LOSE   = null; // [ASSET] Game over sound
+const SFX_TRIVIA = null; // [ASSET] Trivia question appears sound
+const SFX_CORRECT= null; // [ASSET] Correct answer sound
+const SFX_WRONG  = null; // [ASSET] Wrong answer sound
+
+/* Helper to play sounds safely */
+function playSound(sfx) {
+  if (!SFX_ENABLED || !sfx) return;
+  sfx.currentTime = 0;
+  sfx.play().catch(() => {});
+}
+
+
+/* ============================================================
+   [ASSET] PARTICLE / VISUAL EFFECTS
+   Customise particle colours and sizes here.
+   ============================================================ */
+const FX = {
+  hit:     { color: '#f44', count: 8, speed: 5 },  // [ASSET] Hit effect
+  berry:   { color: '#fff', count: 7, speed: 4 },  // [ASSET] Berry collect burst
+  chest:   { color: '#f5c542', count: 12, speed: 5 }, // [ASSET] Chest open burst
+  correct: { color: '#4caf50', count: 10, speed: 4 }, // [ASSET] Correct answer
+  wrong:   { color: '#f44', count: 8, speed: 4 },  // [ASSET] Wrong answer
+  win:     { color: '#ffd700', count: 20, speed: 6 }, // [ASSET] Win celebration
+  rain:    { color: 'rgba(150,200,255,0.5)', count: 0, speed: 0 }, // [ASSET] Rain colour
+};
+
+// [CONFIG] Rain intensity (drops per frame, 0 = no rain)
+const RAIN_INTENSITY = 10;
+
+// [CONFIG] Lightning flash colour overlay
+const LIGHTNING_COLOR = 'rgba(255,240,100,0.12)';
+
+// [ASSET] Player tint colours per player index (used when no sprite image)
+// [CONFIG] Add more colours if allowing more than 4 players
+const PLAYER_COLORS = ['#4caf50', '#2196f3', '#f44336', '#ff9800'];
+const PLAYER_HAT_COLORS = ['#1b5e20', '#0d47a1', '#b71c1c', '#e65100'];
+
+
+/* ============================================================
+   [TRIVIA] ALL TRIVIA QUESTIONS
+   Format: { q: "Question text", a: ["A) opt","B) opt","C) opt","D) opt"], c: correctIndex }
+   correctIndex is 0-based (0=A, 1=B, 2=C, 3=D)
+   Add as many questions as you like — MAX_Q will be randomly selected each game.
+   ============================================================ */
+const ALL_TRIVIA = [
+  // --- APM / PISPA Questions ---
+  {
+    q: "Bilakah Akta Pertahanan Awam (Akta 221) mula digubal yang menjadi asas kepada kewujudan APM?",
+    a: ["A) 1948", "B) 1951", "C) 1952", "D) 1960"],
+    c: 2
+  },
+  {
+    q: "PISPA ditubuhkan hasil kerjasama APM dengan agensi mana?",
+    a: ["A) Kementerian Belia dan Sukan", "B) Kementerian Pendidikan Tinggi (KPT)", "C) Kementerian Pertahanan", "D) Majlis Keselamatan Negara"],
+    c: 1
+  },
+  {
+    q: "Apakah nama asal APM sebelum ditukar secara rasmi pada tahun 2016?",
+    a: ["A) Jabatan Pertahanan Awam Malaysia (JPA3)", "B) Pasukan Penyelamat Malaysia", "C) Kor Pertahanan Awam", "D) Jabatan Kecemasan Negara"],
+    c: 0
+  },
+  {
+    q: "Di manakah pusat latihan utama anggota PISPA dan APM di peringkat kebangsaan?",
+    a: ["A) PULADA", "B) ALPHA (Akademi Latihan Pertahanan Awam)", "C) PULAPOL", "D) Akademi Bomba Malaysia"],
+    c: 1
+  },
+  {
+    q: "Apakah tujuan utama penubuhan PISPA di peringkat Pra-U atau IPT?",
+    a: ["A) Melatih pelajar menjadi tentera simpanan", "B) Melahirkan pelajar berkemahiran pertahanan awam dan kesukarelawanan", "C) Menyediakan platform untuk biasiswa", "D) Menggantikan peranan polis di kampus"],
+    c: 1
+  },
+  {
+    q: "Apakah nilai murni yang ditekankan dalam silibus PISPA?",
+    a: ["A) Kecekapan, Kepantasan, dan Kesiapsiagaan", "B) Kekuatan, Keberanian, dan Kesetiaan", "C) Ketegasan dan Kekerasan", "D) Keuntungan dan Populariti"],
+    c: 0
+  },
+  {
+    q: "Apakah elemen utama dalam 'Ilmu Pertahanan Awam' PISPA?",
+    a: ["A) Pengurusan senjata api", "B) Pengurusan bencana dan bantuan mula (First Aid)", "C) Strategi serangan udara", "D) Undang-undang rimba"],
+    c: 1
+  },
+  {
+    q: "Warna rasmi uniform PISPA/APM yang melambangkan identiti organisasi ialah:",
+    a: ["A) Biru Gelap", "B) Celoreng Digital", "C) Jingga (Orange)", "D) Hijau Hutan"],
+    c: 2
+  },
+  {
+    q: "Apakah maksud logo Segitiga Sama berwarna jingga dalam lencana Pertahanan Awam?",
+    a: ["A) Keseimbangan dan kestabilan dalam memberi bantuan", "B) Simbol tiga kaum utama di Malaysia", "C) Simbol api, air, dan tanah", "D) Tiga cawangan utama tentera"],
+    c: 0
+  },
+  {
+    q: "Pangkat tertinggi dalam struktur organisasi PISPA di sesebuah institusi ialah:",
+    a: ["A) Sarjan PISPA", "B) Leftenan Muda PISPA", "C) Kapten PISPA", "D) Korporal PISPA"],
+    c: 1
+  },
+  {
+    q: "Apakah peranan 'Latihan Medan' dalam kurikulum PISPA?",
+    a: ["A) Belajar memasak di hutan sahaja", "B) Menguji ketahanan fizikal dan teknik menyelamat dalam situasi sebenar", "C) Aktiviti rekreasi hujung minggu", "D) Melatih kemahiran menembak"],
+    c: 1
+  },
+  {
+    q: "Apakah moto Angkatan Pertahanan Awam Malaysia?",
+    a: ["A) Sedia Berkhidmat", "B) Sentiasa Siap Sedia", "C) Cepat dan Betul", "D) Berkhidmat Untuk Negara"],
+    c: 1
+  },
+  {
+    q: "Anggota PISPA memberi bantuan awal kecemasan berdasarkan prinsip:",
+    a: ["A) Mencari keuntungan material", "B) Melakukan pembedahan serta-merta", "C) Menjaga keselamatan diri, mangsa, dan persekitaran (DRABC)", "D) Menunggu arahan menteri dahulu"],
+    c: 2
+  },
+  {
+    q: "Lagu rasmi Pertahanan Awam bertajuk:",
+    a: ["A) Sentiasa Bersedia", "B) Perwira Pertahanan Awam", "C) Gagah Setia", "D) Bakti Pertahanan Awam"],
+    c: 1
+  },
+  {
+    q: "Siapakah yang mengetuai Angkatan Pertahanan Awam Malaysia secara jawatan?",
+    a: ["A) Ketua Polis Negara", "B) Ketua Pesuruhjaya APM", "C) Menteri Pendidikan Tinggi", "D) Panglima Angkatan Tentera"],
+    c: 1
+  },
+  /* [TRIVIA] ADD MORE QUESTIONS BELOW THIS LINE
+     Copy and paste the block above, then edit the text.
+  {
+    q: "Your question here?",
+    a: ["A) Option 1", "B) Option 2", "C) Option 3", "D) Option 4"],
+    c: 0   // index of correct answer (0=A, 1=B, 2=C, 3=D)
+  },
+  */
+];
+
+
+/* ============================================================
+   [LEADERBOARD] STORAGE CONFIGURATION
+   By default scores are saved to localStorage (browser only).
+   To use a real server, replace loadLB/saveLB with fetch() calls.
+   ============================================================ */
+const LB_KEY = 'forestRescueLB_v2'; // [LEADERBOARD] Change key if you reset scores
+const LB_MAX = 50;                   // [LEADERBOARD] Max entries to keep
+
+function loadLB() {
+  // [LEADERBOARD] Replace with server fetch if needed
+  try {
+    const d = localStorage.getItem(LB_KEY);
+    return d ? JSON.parse(d) : [];
+  } catch(e) { return []; }
+}
+
+function saveLB(data) {
+  // [LEADERBOARD] Replace with server POST if needed
+  try { localStorage.setItem(LB_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+function addToLB(name, pts, players) {
+  const lb = loadLB();
+  lb.push({
+    name: name || 'Anon',
+    pts: pts,
+    players: players,         // number of players in that session
+    date: new Date().toLocaleDateString('ms-MY')
+  });
+  lb.sort((a, b) => b.pts - a.pts);
+  const trimmed = lb.slice(0, LB_MAX);
+  saveLB(trimmed);
+  return trimmed;
+}
+
+function renderLB() {
+  const lb = loadLB();
+  const el = document.getElementById('lb-list');
+  el.innerHTML = '';
+  if (!lb.length) {
+    el.innerHTML = '<div style="color:rgba(255,255,255,0.35);font-size:13px;text-align:center;padding:16px;">Tiada rekod lagi. Jadilah yang pertama!</div>';
+    return;
+  }
+  const medals = ['🥇','🥈','🥉'];
+  lb.forEach((e, i) => {
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.innerHTML = `
+      <span class="lb-medal">${medals[i] || ''}</span>
+      <span class="lb-rank">#${i+1}</span>
+      <span class="lb-name">${e.name}</span>
+      <span style="font-size:11px;color:#888;padding-right:8px;">${e.players ? e.players+'P' : ''}</span>
+      <span class="lb-score">${e.pts} mata</span>
+      <span style="font-size:10px;color:#555;padding-left:8px;">${e.date||''}</span>
+    `;
+    el.appendChild(row);
+  });
+}
+
+function showLB() {
+  renderLB();
+  document.getElementById('lb-ov').style.display = 'flex';
+}
+function hideLB() {
+  document.getElementById('lb-ov').style.display = 'none';
+}
+
+
+/* ============================================================
+   MULTIPLAYER STATE
+   Tracks current player, scores per player, turn order.
+   ============================================================ */
+let totalPlayers = 1;       // set by player count selector
+let currentPlayerIdx = 0;   // 0-based index of who is playing now
+let playerScores = [];       // scores[i] = final score for player i+1
+let playerNames = [];        // playerNames[i] = name for player i+1 (set on save)
+
+function setPlayerCount(n, el) {
+  totalPlayers = n;
+  document.querySelectorAll('.player-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function getPlayerLabel(idx) {
+  // [CONFIG] Change player label format here
+  return 'Pemain ' + (idx + 1);
+}
+
+function updateTurnBanner() {
+  const banner = document.getElementById('turn-banner');
+  if (totalPlayers === 1) {
+    banner.style.display = 'none';
+  } else {
+    banner.style.display = 'block';
+    banner.textContent = getPlayerLabel(currentPlayerIdx) + ' — Giliran Anda';
+  }
+}
+
+
+/* ============================================================
+   UTILITY HELPERS
+   ============================================================ */
+
+// Shuffle array (Fisher-Yates)
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Random float between a and b
+function rnd(a, b) { return a + Math.random() * (b - a); }
+
+// World X to screen X
+function ws(wx) { return wx - camX; }
+
+// Rectangle collision check
+function colRect(ax, ay, aw, ah, bx, by, bw, bh) {
+  return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+}
+
+
+/* ============================================================
+   GAME STATE VARIABLES
+   ============================================================ */
+const cv = document.getElementById('cv');
+const cx = cv.getContext('2d');
+
+let gs = 'idle';    // game state: idle | playing | trivia | nextPlayer | win | over
+let score = 0;
+let lives = MAX_LIVES;
+let fr = 0;
+let camX = 0;
+let inv = 0;        // invincibility frames after a hit
+let hasShovel = false;
+let digPct = 0;
+let cpDone = 0;
+let qUsed = 0;
+
+let trivT = 0;      // trivia timer countdown
+let activT = null;  // active trivia question object
+let gameTrivia = [];// shuffled questions for this session
+let trivIdx = 0;    // index into gameTrivia
+
+let P = null;       // player object
+let hazards = [];
+let cols = [];      // collectibles
+let cps = [];       // checkpoints
+let parts = [];     // particles
+let rainDrops = []; // rain particle array
+
+// Touch control state
+let touchLeft = false;
+let touchRight = false;
+let lastTapTime = 0;
+let tapCount = 0;
+let digHeld = false;
+
+// Keyboard state
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+});
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+
+/* ============================================================
+   GAME INITIALISATION
+   Called at the start of each player's turn.
+   ============================================================ */
+function init() {
+  score = 0;
+  lives = MAX_LIVES;
+  fr = 0;
+  camX = 0;
+  inv = 0;
+  hasShovel = false;
+  digPct = 0;
+  cpDone = 0;
+  qUsed = 0;
+  trivT = 0;
+  activT = null;
+  digHeld = false;
+  touchLeft = false;
+  touchRight = false;
+  document.getElementById('dig-wrap').style.display = 'none';
+
+  // Pick MAX_Q random questions from the full bank
+  gameTrivia = shuffle(ALL_TRIVIA).slice(0, MAX_Q);
+  trivIdx = 0;
+
+  P = {
+    x: 100,          // [CONFIG] Player start X
+    y: GY - 50,      // start Y (ground level)
+    w: 32, h: 60,    // collision box size
+    vx: 0, vy: 0,    // velocity
+    gr: false,       // on ground flag
+    face: 1          // 1 = right, -1 = left
+  };
+
+  /* ----------------------------------------------------------
+     HAZARDS
+     [CONFIG] Add / remove / reposition hazards here.
+     Tree: { k:'tree', wx: worldX, ... }
+     Log:  { k:'log',  wx: worldX, lx: startX, ly: groundY, active: false }
+     Lightning: { k:'lt', wx: worldX, active: false, at: 0, cd: 0 }
+     ---------------------------------------------------------- */
+  hazards = [
+    // --- Falling trees ---
+    { k:'tree', wx:600,  y:-80, vy:0, wt:90, falling:false },
+    { k:'tree', wx:1200, y:-80, vy:0, wt:90, falling:false },
+    { k:'tree', wx:1800, y:-80, vy:0, wt:90, falling:false },
+    { k:'tree', wx:2400, y:-80, vy:0, wt:90, falling:false },
+    { k:'tree', wx:3000, y:-80, vy:0, wt:90, falling:false },
+    { k:'tree', wx:3600, y:-80, vy:0, wt:90, falling:false },
+    // --- Rolling logs ---
+    { k:'log', wx:800,  lx:800,  ly:GY-18, active:false },
+    { k:'log', wx:1500, lx:1500, ly:GY-18, active:false },
+    { k:'log', wx:2200, lx:2200, ly:GY-18, active:false },
+    { k:'log', wx:2900, lx:2900, ly:GY-18, active:false },
+    { k:'log', wx:3550, lx:3550, ly:GY-18, active:false },
+    // --- Lightning ---
+    { k:'lt', wx:1000, active:false, at:0, cd:0 },
+    { k:'lt', wx:1700, active:false, at:0, cd:0 },
+    { k:'lt', wx:2600, active:false, at:0, cd:0 },
+    { k:'lt', wx:3300, active:false, at:0, cd:0 },
+  ];
+
+  /* ----------------------------------------------------------
+     COLLECTIBLES
+     Berry colours: 'red' = +½ life, 'purple' = -½ life, 'gold' = +1 life
+     [CONFIG] Add/remove/reposition collectibles here
+     ---------------------------------------------------------- */
+  const berryLayout = [
+    { wx:240,  col:'red'    },
+    { wx:420,  col:'purple' },
+    { wx:580,  col:'red'    },
+    { wx:760,  col:'gold'   },
+    { wx:980,  col:'purple' },
+    { wx:1100, col:'red'    },
+    { wx:1380, col:'red'    },
+    { wx:1580, col:'gold'   },
+    { wx:1760, col:'purple' },
+    { wx:2050, col:'red'    },
+    { wx:2280, col:'purple' },
+    { wx:2480, col:'red'    },
+    { wx:2700, col:'gold'   },
+    { wx:2920, col:'red'    },
+    { wx:3150, col:'purple' },
+    { wx:3400, col:'red'    },
+    { wx:3620, col:'gold'   },
+  ];
+
+  cols = berryLayout.map(b => ({ k:'berry', wx:b.wx, col:b.col, done:false }));
+
+  // Chests — answer trivia to win shovel
+  // [CONFIG] Add more chests by copying these lines
+  cols.push({ k:'chest', wx:1400, done:false });
+  cols.push({ k:'chest', wx:2800, done:false });
+
+  /* ----------------------------------------------------------
+     CHECKPOINTS
+     [CONFIG] Reposition checkpoints by changing wx values.
+     Add more by copying a line. Each checkpoint uses 1 trivia question.
+     ---------------------------------------------------------- */
+  cps = [
+    { wx:950,  done:false, n:1 },
+    { wx:2100, done:false, n:2 },
+    { wx:3200, done:false, n:3 },
+  ];
+
+  /* ----------------------------------------------------------
+     RAIN PARTICLES
+     Pre-generate rain drop positions
+     ---------------------------------------------------------- */
+  rainDrops = [];
+  for (let i = 0; i < 120; i++) {
+    rainDrops.push({ x: rnd(0,W), y: rnd(0,H), speed: rnd(4,9), len: rnd(8,18) });
+  }
+
+  parts = [];
+  hud();
+  updateTurnBanner();
+}
+
+
+/* ============================================================
+   HUD UPDATE
+   [CONFIG] Change HUD text format here
+   ============================================================ */
+function hud() {
+  document.getElementById('sc').textContent = 'Mata: ' + score;
+  const livesDisplay = (Math.round(lives * 2) / 2).toFixed(1);
+  document.getElementById('lv').textContent = 'Nyawa: ' + livesDisplay;
+  document.getElementById('inv-hud').textContent = hasShovel ? '[Penyodok]' : '';
+  document.getElementById('cp-hud').textContent = 'Pusat: ' + cpDone + '/3';
+  document.getElementById('q-hud').textContent = 'Soalan: ' + qUsed + '/' + MAX_Q;
+}
+
+
+/* ============================================================
+   EFFECT TEXT
+   Shows a floating message on screen.
+   [STYLE] Edit font size and position in CSS #eff block above
+   ============================================================ */
+function eff(msg, color, dur) {
+  const el = document.getElementById('eff');
+  el.textContent = msg;
+  el.style.color = color || '#fff';
+  el.style.opacity = '1';
+  el.style.transition = 'none';
+  setTimeout(() => { el.style.transition = 'opacity 0.65s'; el.style.opacity = '0'; }, (dur || 65) * 16);
+}
+
+
+/* ============================================================
+   PARTICLE SYSTEM
+   Spawns a burst of coloured particles at (x, y).
+   [ASSET] Change particle colours via the FX object above
+   ============================================================ */
+function spawnParticles(x, y, fxKey, overrideColor) {
+  const cfg = FX[fxKey] || FX.hit;
+  const color = overrideColor || cfg.color;
+  for (let i = 0; i < cfg.count; i++) {
+    parts.push({
+      x, y,
+      vx: (Math.random() - 0.5) * cfg.speed * 2,
+      vy: -Math.random() * cfg.speed,
+      life: 1,
+      col: color
+    });
+  }
+}
+
+
+/* ============================================================
+   TRIVIA SYSTEM
+   Opens a question panel and waits for player answer.
+   ============================================================ */
+
+// Get next trivia question from this session's shuffled pool
+function getTQ() {
+  if (trivIdx >= gameTrivia.length) return null;
+  return gameTrivia[trivIdx++];
+}
+
+// Open trivia panel with a question
+function openT(label, q, onOk, onFail) {
+  if (!q) { if (onOk) onOk(); return; } // no question available, auto-pass
+  activT = { ...q, onOk, onFail };
+  trivT = TRIVIA_TIME;
+  playSound(SFX_TRIVIA);
+
+  document.getElementById('trivia-box').classList.add('show');
+  document.getElementById('t-label').textContent = label;
+  document.getElementById('tq').textContent = q.q;
+  document.getElementById('t-hint').textContent = 'Jawab dalam masa ' + TRIVIA_TIME + ' saat!';
+
+  const g = document.getElementById('tgrid');
+  g.innerHTML = '';
+  q.a.forEach((ans, i) => {
+    const b = document.createElement('button');
+    b.className = 'tans';
+    b.textContent = ans;
+    b.onclick = () => doAns(i);
+    g.appendChild(b);
+  });
+
+  qUsed++;
+  hud();
+  gs = 'trivia';
+}
+
+// Handle answer button click
+function doAns(i) {
+  if (!activT) return;
+  // Disable all buttons after answer
+  document.querySelectorAll('.tans').forEach((b, j) => {
+    b.onclick = null;
+    if (j === activT.c) b.classList.add('correct');
+    else if (j === i && i !== activT.c) b.classList.add('wrong');
+  });
+  const ok = (i === activT.c);
+  playSound(ok ? SFX_CORRECT : SFX_WRONG);
+  setTimeout(() => {
+    ok ? (activT.onOk && activT.onOk()) : (activT.onFail && activT.onFail());
+    closeT();
+  }, 950);
+}
+
+// Trivia timed out
+function tTimeout() {
+  eff('Masa Tamat! -1 Nyawa', '#f44', 70);
+  loseL(1, true);
+  closeT();
+}
+
+// Close trivia panel
+function closeT() {
+  document.getElementById('trivia-box').classList.remove('show');
+  activT = null;
+  trivT = 0;
+  gs = 'playing';
+}
+
+
+/* ============================================================
+   LIFE MANAGEMENT
+   ============================================================ */
+
+function gainLife(amt) {
+  lives = Math.min(MAX_LIVES, lives + amt);
+  hud();
+}
+
+function loseL(n, force) {
+  if (inv > 0 && !force) return; // still invincible
+  lives = Math.max(0, lives - n);
+  inv = 100; // grant invincibility frames
+  hud();
+  playSound(SFX_HIT);
+  spawnParticles(P.x, P.y, 'hit');
+  if (lives <= 0) setTimeout(doGameOver, 700);
+}
+
+
+/* ============================================================
+   GAME OVER / WIN HANDLING (with multiplayer turn rotation)
+   ============================================================ */
+
+function doGameOver() {
+  gs = 'over';
+  playerScores[currentPlayerIdx] = score;
+  playSound(SFX_LOSE);
+
+  if (totalPlayers > 1 && currentPlayerIdx < totalPlayers - 1) {
+    // More players to go — show transition screen
+    showNextPlayerScreen();
+  } else {
+    // All players done or single player — show final game over
+    showFinalOver();
+  }
+}
+
+function doWin(method) {
+  gs = 'win';
+  const pts = method === 'shovel' ? SHOVEL_BONUS : HANDS_BONUS;
+  const msg = method === 'shovel'
+    ? 'Digali dengan penyodok! (+' + SHOVEL_BONUS + ' mata)'
+    : 'Digali dengan tangan! (+' + HANDS_BONUS + ' mata)';
+  score += pts;
+  playerScores[currentPlayerIdx] = score;
+  playSound(SFX_WIN);
+  spawnParticles(P.x, P.y, 'win');
+
+  if (totalPlayers > 1 && currentPlayerIdx < totalPlayers - 1) {
+    showNextPlayerScreen();
+  } else {
+    showFinalWin(msg);
+  }
+}
+
+function showNextPlayerScreen() {
+  // Record this player's result then hand to next player
+  const nextIdx = currentPlayerIdx + 1;
+  document.getElementById('next-player-title').textContent = 'Giliran ' + getPlayerLabel(nextIdx);
+  document.getElementById('next-player-score').textContent =
+    getPlayerLabel(currentPlayerIdx) + ' selesai dengan ' + playerScores[currentPlayerIdx] + ' mata.';
+  document.getElementById('next-player-ov').style.display = 'flex';
+}
+
+function showFinalOver() {
+  let summary = '';
+  if (totalPlayers > 1) {
+    // Build multi-player score summary
+    summary = playerScores.map((s, i) => getPlayerLabel(i) + ': ' + (s || 0) + ' mata').join(' | ');
+  }
+  document.getElementById('over-msg').textContent = totalPlayers > 1 ? summary : 'pendaki masih terperangkap.';
+  document.getElementById('over-sc').textContent = totalPlayers === 1 ? 'Mata: ' + score : '';
+  document.getElementById('over-ov').style.display = 'flex';
+}
+
+function showFinalWin(msg) {
+  let summary = '';
+  if (totalPlayers > 1) {
+    summary = playerScores.map((s, i) => getPlayerLabel(i) + ': ' + (s || 0) + ' mata').join(' | ');
+  }
+  document.getElementById('win-method').textContent = msg + (totalPlayers > 1 ? ' | ' + summary : '');
+  document.getElementById('win-sc').textContent = 'Mata Akhir: ' + score;
+  document.getElementById('win-ov').style.display = 'flex';
+}
+
+// Best score across all players in this session
+function getBestScore() {
+  return Math.max(...playerScores.map(s => s || 0));
+}
+
+
+/* ============================================================
+   DRAWING — BACKGROUND
+   [ASSET] Replace placeholder drawing with IMG_BG if available
+   ============================================================ */
+function drawBg() {
+  if (IMG_BG && IMG_BG.complete) {
+    // [ASSET] Draw custom background image
+    cx.drawImage(IMG_BG, 0, 0, W, H);
+  } else {
+    // Placeholder drawn background
+    cx.fillStyle = '#0c1a0c'; cx.fillRect(0, 0, W, H);            // [STYLE] Sky colour
+    cx.fillStyle = '#122012'; cx.fillRect(0, 0, W, H * 0.65);     // [STYLE] Upper forest colour
+    // Parallax background trees
+    for (let i = 0; i < 9; i++) {
+      const bx = ((i * 100 - camX * 0.22) % W + W) % W;
+      cx.fillStyle = '#1a301a'; // [STYLE] Background tree colour
+      cx.beginPath(); cx.moveTo(bx, H*0.54); cx.lineTo(bx-20, H*0.64); cx.lineTo(bx+20, H*0.64); cx.closePath(); cx.fill();
+      cx.beginPath(); cx.moveTo(bx, H*0.37); cx.lineTo(bx-14, H*0.48); cx.lineTo(bx+14, H*0.48); cx.closePath(); cx.fill();
+    }
+    cx.fillStyle = '#0a120a'; cx.fillRect(0, GY, W, H - GY);      // [STYLE] Ground colour
+    cx.fillStyle = '#162016'; cx.fillRect(0, GY, W, 10);           // [STYLE] Ground top strip
+  }
+
+  /* ----------------------------------------------------------
+     [ASSET] RAIN EFFECT
+     Remove this block to disable rain.
+     Change rainDrops array size or RAIN_INTENSITY to adjust density.
+     ---------------------------------------------------------- */
+  if (RAIN_INTENSITY > 0) {
+    cx.strokeStyle = FX.rain.color; // [ASSET] Rain colour (set in FX object)
+    cx.lineWidth = 1;
+    rainDrops.forEach(r => {
+      r.y += r.speed;
+      r.x -= r.speed * 0.3; // [CONFIG] Rain angle (0 = straight down)
+      if (r.y > H) { r.y = -r.len; r.x = rnd(0, W); }
+      if (r.x < 0) r.x = W;
+      cx.beginPath(); cx.moveTo(r.x, r.y); cx.lineTo(r.x - r.len*0.3, r.y + r.len); cx.stroke();
+    });
+  }
+}
+
+
+/* ============================================================
+   DRAWING — PLAYER CHARACTER
+   [ASSET] Replace placeholder shape with IMG_PLAYER sprite
+   ============================================================ */
+function drawP() {
+  const sx = ws(P.x);
+  // Flash during invincibility
+  if (inv > 0 && Math.floor(inv / 5) % 2 === 0) return;
+
+  // [ASSET] Player colour based on player index
+  const bodyColor = PLAYER_COLORS[currentPlayerIdx] || '#4caf50';
+  const hatColor  = PLAYER_HAT_COLORS[currentPlayerIdx] || '#1b5e20';
+
+  if (IMG_PLAYER && IMG_PLAYER.complete) {
+    // [ASSET] Draw sprite — flip horizontally when facing left
+    cx.save();
+    cx.translate(sx, P.y);
+    if (P.face < 0) { cx.scale(-1, 1); }
+    cx.drawImage(IMG_PLAYER, -P.w/2, 0, P.w, P.h);
+    cx.restore();
+  } else {
+    // Placeholder character drawing
+    cx.save();
+    cx.translate(sx, P.y);
+    if (P.face < 0) cx.scale(-1, 1);
+    const scaleX = P.w / 26;
+    const scaleY = P.h / 48;
+    // Body
+    cx.fillStyle = bodyColor;
+    cx.fillRect(-13 * scaleX, 2 * scaleY, 26 * scaleX, 30 * scaleY);
+    // Head
+    cx.fillStyle = '#f5d5a0'; // [STYLE] Skin colour
+    cx.beginPath(); cx.arc(0, -8 * scaleY, 12 * scaleX, 0, Math.PI*2); cx.fill();
+    // Eyes
+    cx.fillStyle = '#333';
+    cx.fillRect(-5 * scaleX, -11 * scaleY, 3 * scaleX, 3 * scaleY);
+    cx.fillRect(2 * scaleX,  -11 * scaleY, 3 * scaleX, 3 * scaleY);
+    // Legs
+    cx.fillStyle = hatColor;
+    cx.fillRect(-13 * scaleX, 32 * scaleY, 11 * scaleX, 16 * scaleY);
+    cx.fillRect(2 * scaleX, 32 * scaleY, 11 * scaleX, 16 * scaleY);
+    // Hat
+    cx.fillStyle = hatColor;
+    cx.fillRect(-5 * scaleX, -21 * scaleY, 10 * scaleX, 9 * scaleY);
+    cx.fillRect(-8 * scaleX, -21 * scaleY, 16 * scaleX, 4 * scaleY);
+    cx.restore();
+  }
+
+  // [ASSET] Draw shovel when player has it
+  if (hasShovel) {
+    if (IMG_SHOVEL && IMG_SHOVEL.complete) {
+      cx.drawImage(IMG_SHOVEL, sx + (P.face > 0 ? 14 : -20), P.y + 4, 10, 28);
+    } else {
+      cx.fillStyle = '#8d6e63'; // [STYLE] Shovel handle colour
+      cx.fillRect(sx + (P.face > 0 ? 13 : -19), P.y + 4, 5, 24);
+      cx.fillStyle = '#757575'; // [STYLE] Shovel blade colour
+      cx.fillRect(sx + (P.face > 0 ? 11 : -21), P.y + 26, 9, 7);
+    }
+  }
+}
+
+
+/* ============================================================
+   DRAWING — HAZARDS
+   [ASSET] Replace placeholder shapes with IMG_TREE / IMG_LOG
+   ============================================================ */
+function drawH(h) {
+  const sx = ws(h.wx);
+  if (sx < -140 || sx > W + 140) return; // off screen culling
+
+  if (h.k === 'tree') {
+    if (!h.falling) {
+      // Warning flash zone
+      cx.fillStyle = `rgba(255,120,0,${0.14 + 0.16*Math.sin(fr*0.3)})`;
+      cx.fillRect(sx - 22, GY - 70, 44, 70);
+      cx.fillStyle = 'rgba(255,160,0,0.85)';
+      cx.font = 'bold 15px sans-serif'; cx.textAlign = 'center';
+      cx.fillText('!', sx, GY - 74);
+    } else {
+      if (IMG_TREE && IMG_TREE.complete) {
+        cx.drawImage(IMG_TREE, sx - 40, h.y - 80, 80, 120);
+      } else {
+        // [STYLE] Falling tree trunk colour
+        cx.fillStyle = '#5d4037';
+        cx.fillRect(sx - 9, h.y, 18, Math.max(0, GY - h.y));
+        // [STYLE] Tree foliage colour
+        cx.fillStyle = '#2e7d32';
+        cx.beginPath(); cx.moveTo(sx, h.y-52); cx.lineTo(sx-36, h.y+6); cx.lineTo(sx+36, h.y+6); cx.closePath(); cx.fill();
+        cx.beginPath(); cx.moveTo(sx, h.y-82); cx.lineTo(sx-25, h.y-40); cx.lineTo(sx+25, h.y-40); cx.closePath(); cx.fill();
+      }
+    }
+
+  } else if (h.k === 'log' && h.active) {
+    const lsx = ws(h.lx);
+    if (IMG_LOG && IMG_LOG.complete) {
+      cx.save(); cx.translate(lsx, h.ly); cx.rotate(fr * 0.09);
+      cx.drawImage(IMG_LOG, -28, -9, 56, 18);
+      cx.restore();
+    } else {
+      cx.save(); cx.translate(lsx, h.ly); cx.rotate(fr * 0.09);
+      cx.fillStyle = '#6d4c41'; cx.fillRect(-28, -9, 56, 18); // [STYLE] Log colour
+      cx.strokeStyle = '#4e342e'; cx.lineWidth = 2;
+      cx.beginPath(); cx.arc(0, 0, 9, 0, Math.PI*2); cx.stroke();
+      cx.restore();
+    }
+
+  } else if (h.k === 'lt' && h.active && h.at < 50) {
+    // [ASSET] Lightning bolt — replace with animated sprite if desired
+    cx.strokeStyle = '#fff176'; // [STYLE] Lightning colour
+    cx.lineWidth = 3;
+    cx.beginPath();
+    let lx = ws(h.wx), ly = 0;
+    cx.moveTo(lx, 0);
+    for (let s = 0; s < 7; s++) { lx += rnd(-12,12); ly += H/7; cx.lineTo(lx, ly); }
+    cx.stroke();
+    cx.fillStyle = LIGHTNING_COLOR; // [STYLE] Lightning glow colour (FX constant)
+    cx.fillRect(ws(h.wx) - 26, 0, 52, H);
+  }
+}
+
+
+/* ============================================================
+   DRAWING — COLLECTIBLES (berries & chests)
+   [ASSET] Replace placeholder shapes with berry/chest images
+   ============================================================ */
+function drawCol(c) {
+  const sx = ws(c.wx);
+  if (sx < -60 || sx > W + 60 || c.done) return;
+
+  if (c.k === 'berry') {
+    const imgMap = { red: IMG_BERRY_RED, purple: IMG_BERRY_PURPLE, gold: IMG_BERRY_GOLD };
+    const colMap = { red: '#e53935', purple: '#7b1fa2', gold: '#f5c542' };
+    const img = imgMap[c.col];
+    const col = colMap[c.col] || '#fff';
+
+    if (img && img.complete) {
+      cx.drawImage(img, sx - 12, GY - 34, 24, 24);
+    } else {
+      cx.fillStyle = col;
+      cx.beginPath(); cx.arc(sx, GY - 22, 10, 0, Math.PI*2); cx.fill();
+      // Golden berry gets a glow ring
+      if (c.col === 'gold') {
+        cx.strokeStyle = '#ff8f00'; cx.lineWidth = 2;
+        cx.beginPath(); cx.arc(sx, GY - 22, 14, 0, Math.PI*2); cx.stroke();
+      }
+      cx.fillStyle = '#388e3c'; cx.fillRect(sx - 1, GY - 35, 2, 9); // stem
+    }
+    // Label
+    cx.fillStyle = 'rgba(255,255,255,0.65)';
+    cx.font = '9px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(c.col === 'red' ? '+½' : c.col === 'purple' ? '-½' : '+1', sx, GY - 9);
+
+  } else if (c.k === 'chest') {
+    if (IMG_CHEST && IMG_CHEST.complete) {
+      cx.drawImage(IMG_CHEST, sx - 16, GY - 36, 32, 26);
+    } else {
+      cx.fillStyle = '#a0790a'; cx.fillRect(sx-16, GY-36, 32, 26); // [STYLE] Chest body colour
+      cx.fillStyle = '#7a5506'; cx.fillRect(sx-16, GY-36, 32, 8);  // [STYLE] Chest lid colour
+      cx.fillStyle = '#f5c542'; cx.fillRect(sx-5, GY-24, 10, 10);  // [STYLE] Chest lock colour
+    }
+    cx.fillStyle = 'rgba(255,255,255,0.6)';
+    cx.font = '10px sans-serif'; cx.textAlign = 'center';
+    cx.fillText('PETI', sx, GY - 1);
+  }
+}
+
+
+/* ============================================================
+   DRAWING — CHECKPOINTS
+   [ASSET] Replace placeholder shapes with IMG_FLAG images
+   ============================================================ */
+function drawCP(cp) {
+  const sx = ws(cp.wx);
+  if (sx < -70 || sx > W + 70) return;
+
+  if (IMG_FLAG_ACTIVE && !cp.done && IMG_FLAG_ACTIVE.complete) {
+    cx.drawImage(IMG_FLAG_ACTIVE, sx - 16, GY - 90, 32, 90);
+  } else if (IMG_FLAG_DONE && cp.done && IMG_FLAG_DONE.complete) {
+    cx.drawImage(IMG_FLAG_DONE, sx - 16, GY - 90, 32, 90);
+  } else {
+    cx.fillStyle = cp.done ? '#43a047' : '#ef6c00'; // [STYLE] Checkpoint post colour
+    cx.fillRect(sx - 14, GY - 62, 28, 62);
+    cx.fillStyle = '#fff';
+    cx.font = 'bold 13px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(cp.done ? 'V' : '!', sx, GY - 30);
+    // Flag pole
+    cx.fillStyle = 'rgba(255,255,255,0.2)'; cx.fillRect(sx - 1, GY - 92, 2, 30);
+    cx.fillStyle = cp.done ? '#43a047' : '#e64a19'; // [STYLE] Flag colour
+    cx.fillRect(sx + 1, GY - 92, 20, 15);
+  }
+  // Proximity glow
+  if (!cp.done) {
+    cx.fillStyle = 'rgba(255,150,0,0.1)';
+    cx.fillRect(sx - 30, GY - 62, 60, 62);
+  }
+}
+
+
+/* ============================================================
+   DRAWING — CAVE (goal / rescue point)
+   [ASSET] Replace placeholder shapes with IMG_CAVE
+   ============================================================ */
+function drawCave() {
+  const sx = ws(LW - 200);
+  if (sx < -280 || sx > W + 280) return;
+
+  if (IMG_CAVE && IMG_CAVE.complete) {
+    cx.drawImage(IMG_CAVE, sx - 50, GY - 140, 100, 140);
+  } else {
+    cx.fillStyle = '#212121'; cx.fillRect(sx - 50, GY - 140, 100, 140); // [STYLE] Cave wall colour
+    cx.fillStyle = '#111';   // [STYLE] Cave entrance colour
+    cx.beginPath(); cx.ellipse(sx, GY - 44, 30, 50, 0, Math.PI, 0, true); cx.fill();
+    // Rock/log entrance
+    cx.fillStyle = '#4e342e'; // [STYLE] Cave debris colour
+    for (let i = 0; i < 6; i++) cx.fillRect(sx - 50 + i*17, GY - 56, 14, 56);
+    cx.fillStyle = '#bcaaa4';
+    cx.font = '11px sans-serif'; cx.textAlign = 'center';
+    cx.fillText('GUA', sx, GY - 148);
+  }
+
+  // Draw trapped hiker inside cave
+  if (IMG_HIKER && IMG_HIKER.complete) {
+    cx.drawImage(IMG_HIKER, sx - 10, GY - 90, 20, 44);
+  } else {
+    cx.fillStyle = '#f5d5a0'; cx.beginPath(); cx.arc(sx + 5, GY - 82, 8, 0, Math.PI*2); cx.fill();
+    cx.fillStyle = '#333'; cx.fillRect(sx+2, GY-86, 3, 3); cx.fillRect(sx+7, GY-86, 3, 3);
+  }
+
+  // Dig prompt when player is near
+  const near = Math.abs(P.x - (LW - 200)) < 65;
+  if (near) {
+    const pulse = 0.38 + 0.28 * Math.sin(fr * 0.12);
+    cx.fillStyle = `rgba(255,220,0,${pulse})`;
+    cx.beginPath(); cx.arc(sx, GY - 100, 20, 0, Math.PI*2); cx.fill();
+    cx.fillStyle = '#333'; cx.font = 'bold 11px sans-serif'; cx.textAlign = 'center';
+    cx.fillText('GALI', sx, GY - 96);
+    const method = hasShovel ? 'Penyodok: ' + SHOVEL_DIG_TIME + 's' : 'Tangan: ' + HANDS_DIG_TIME + 's';
+    cx.fillStyle = 'rgba(255,255,255,0.5)'; cx.font = '10px sans-serif';
+    cx.fillText(method, sx, GY - 78);
+  }
+}
+
+
+/* ============================================================
+   DRAWING — PROGRESS BAR
+   [STYLE] Edit progress bar colours here
+   ============================================================ */
+function drawProgress() {
+  const pct = Math.min(P.x / LW, 1);
+  cx.fillStyle = 'rgba(0,0,0,0.45)'; cx.fillRect(10, 12, W - 20, 8);
+  cx.fillStyle = '#4caf50'; cx.fillRect(10, 12, (W - 20) * pct, 8); // [STYLE] Progress bar fill colour
+  cx.fillStyle = 'rgba(255,255,255,0.5)';
+  cx.font = '10px sans-serif'; cx.textAlign = 'right';
+  cx.fillText('Ke gua: ' + Math.round(pct * 100) + '%', W - 12, 23);
+}
+
+
+/* ============================================================
+   DRAWING — PARTICLES
+   Updates and renders all active particles each frame
+   ============================================================ */
+function drawParticles() {
+  parts = parts.filter(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.2;    // [CONFIG] Particle gravity
+    p.life -= 0.038; // [CONFIG] Particle fade speed
+    cx.globalAlpha = Math.max(0, p.life);
+    cx.fillStyle = p.col;
+    cx.fillRect(p.x - 3, p.y - 3, 6, 6); // [CONFIG] Particle size
+    cx.globalAlpha = 1;
+    return p.life > 0;
+  });
+}
+
+
+/* ============================================================
+   UPDATE — PLAYER MOVEMENT
+   ============================================================ */
+function updateP() {
+  const goLeft  = touchLeft  || keys['ArrowLeft']  || keys['a'] || keys['A'];
+  const goRight = touchRight || keys['ArrowRight'] || keys['d'] || keys['D'];
+  const jump    = keys['ArrowUp'] || keys['w'] || keys['W'] || keys[' '];
+
+  if (goLeft)       { P.vx = -PLAYER_SPEED; P.face = -1; }
+  else if (goRight) { P.vx =  PLAYER_SPEED; P.face =  1; }
+  else              { P.vx *= 0.7; } // deceleration
+
+  if (jump && P.gr) {
+    P.vy = JF;
+    P.gr = false;
+    playSound(SFX_JUMP);
+  }
+
+  P.vy += GRAV;
+  P.x += P.vx;
+  P.y += P.vy;
+
+  // Level boundaries
+  P.x = Math.max(50, Math.min(LW - 50, P.x));
+
+  // Ground collision
+  if (P.y >= GY - P.h) {
+    P.y = GY - P.h;
+    P.vy = 0;
+    P.gr = true;
+  }
+
+  // Camera follows player
+  camX = Math.max(0, Math.min(LW - W, P.x - W * 0.33));
+
+  if (inv > 0) inv--;
+}
+
+
+/* ============================================================
+   UPDATE — HAZARDS
+   ============================================================ */
+function updateHazards() {
+  hazards.forEach(h => {
+
+    if (h.k === 'tree') {
+      // Trigger fall when player is within range
+      if (!h.falling && Math.abs(P.x - h.wx) < 240) {
+        h.wt--;
+        if (h.wt <= 0) { h.falling = true; h.y = -80; h.vy = 0; }
+      }
+      if (h.falling) {
+        h.vy += 1.1; // [CONFIG] Tree fall acceleration
+        h.y += h.vy;
+        if (h.y > GY) h.y = GY;
+        // Collision check
+        if (h.y > -10) {
+          const tsx = ws(h.wx);
+          if (colRect(P.x-13, P.y, 26, 48, tsx-12, h.y, 24, Math.max(0, GY-h.y))) loseL(0.5);
+        }
+      }
+
+    } else if (h.k === 'log') {
+      if (!h.active && P.x > h.wx - 700) h.active = true;
+      if (h.active) {
+        h.lx -= 2.8; // [CONFIG] Log rolling speed
+        if (colRect(P.x-13, P.y, 26, 48, h.lx-28, h.ly-9, 56, 18)) loseL(0.5);
+        if (h.lx < camX - 110) h.active = false;
+      }
+
+    } else if (h.k === 'lt') {
+      if (h.cd > 0) { h.cd--; return; }
+      if (!h.active && Math.abs(P.x - h.wx) < 300) h.active = true;
+      if (h.active) {
+        h.at++;
+        if (h.at > 15 && h.at < 45 && Math.abs(P.x - h.wx) < 25) loseL(0.5);
+        if (h.at > 65) { h.active = false; h.at = 0; h.cd = 180; } // [CONFIG] Lightning cooldown (frames)
+      }
+    }
+  });
+}
+
+
+/* ============================================================
+   UPDATE — COLLECTIBLES
+   ============================================================ */
+function updateCols() {
+  cols.forEach(c => {
+    if (c.done) return;
+
+    // Collision boxes differ slightly per collectible type
+    const hit = c.k === 'berry'
+      ? colRect(P.x-13, P.y, 26, 48, c.wx-10, GY-32, 20, 20)
+      : colRect(P.x-13, P.y, 26, 48, c.wx-16, GY-36, 32, 26);
+    if (!hit) return;
+
+    if (c.k === 'berry') {
+      c.done = true;
+      playSound(SFX_BERRY);
+      const colMap = { red: '#e53935', purple: '#7b1fa2', gold: '#f5c542' };
+      spawnParticles(ws(c.wx), GY - 22, 'berry', colMap[c.col]);
+
+      if (c.col === 'red') {
+        gainLife(0.5); score += 5;
+        eff('+½ Nyawa!', '#e53935', 50);
+      } else if (c.col === 'purple') {
+        loseL(0.5);
+        eff('-½ Nyawa! Beri Beracun!', '#7b1fa2', 55);
+      } else {
+        gainLife(1); score += 15;
+        eff('+1 Nyawa Penuh!', '#f5c542', 55);
+      }
+      hud();
+
+    } else if (c.k === 'chest' && !c.done) {
+      c.done = true;
+      playSound(SFX_CHEST);
+      const q = getTQ();
+      openT('PETI MISTERI', q,
+        () => {
+          hasShovel = true; score += 30;
+          spawnParticles(ws(c.wx), GY - 36, 'chest');
+          eff('Dapat Penyodok! +30', '#f5c542', 70);
+          hud();
+        },
+        () => { eff('Salah! Peti kosong.', '#aaa', 55); }
+      );
+    }
+  });
+}
+
+
+/* ============================================================
+   UPDATE — CHECKPOINTS
+   ============================================================ */
+function updateCPs() {
+  cps.forEach(cp => {
+    if (cp.done) return;
+    if (!colRect(P.x-13, P.y, 26, 48, cp.wx-14, GY-62, 28, 62)) return;
+
+    cp.done = true;
+    cpDone++;
+    const q = getTQ();
+    openT('PUSAT KAWALAN ' + cp.n, q,
+      () => { score += 50; eff('Betul! +50 Mata!', '#81c784', 65); hud(); },
+      () => { loseL(1, true); eff('Salah! -1 Nyawa', '#f44', 55); }
+    );
+  });
+}
+
+
+/* ============================================================
+   UPDATE — CAVE (digging mechanic)
+   [CONFIG] Adjust dig speed via SHOVEL_DIG_TIME / HANDS_DIG_TIME constants
+   ============================================================ */
+function updateCave() {
+  const caveX = LW - 200;
+  const near = Math.abs(P.x - caveX) < 65;
+  const doingDig = near && (keys['ArrowDown'] || keys['s'] || keys['S'] || digHeld);
+
+  // [CONFIG] Dig speed = 100% / (time_in_seconds * 60 frames)
+  const digSpeed = hasShovel
+    ? 100 / (SHOVEL_DIG_TIME * 60)
+    : 100 / (HANDS_DIG_TIME * 60);
+
+  if (doingDig) {
+    digPct = Math.min(100, digPct + digSpeed * 60 / 60);
+    document.getElementById('dig-wrap').style.display = 'block';
+    document.getElementById('dig-fill').style.width = digPct + '%';
+    document.getElementById('dig-label').textContent = hasShovel ? 'Menggali (Penyodok)...' : 'Menggali (Tangan)...';
+    if (digPct >= 100) { doWin(hasShovel ? 'shovel' : 'hands'); return; }
+  } else {
+    // Bar drains slowly when not digging
+    digPct = Math.max(0, digPct - 0.8); // [CONFIG] Dig drain speed
+    document.getElementById('dig-fill').style.width = digPct + '%';
+    if (digPct <= 0) document.getElementById('dig-wrap').style.display = 'none';
+  }
+}
+
+
+/* ============================================================
+   TOUCH INPUT SETUP
+   Handles mobile touchscreen controls:
+   - Touch left half  → move left
+   - Touch right half → move right
+   - Double tap       → jump
+   - Hold near cave   → dig
+   ============================================================ */
+function setupTouch() {
+  let touchTrack = {};
+
+  cv.addEventListener('touchstart', e => {
+    e.preventDefault();
+    Array.from(e.changedTouches).forEach(t => {
+      const rect = cv.getBoundingClientRect();
+      const tx = (t.clientX - rect.left) / rect.width * W;
+      touchTrack[t.identifier] = { x: tx, time: Date.now() };
+
+      // Double tap → jump
+      const now = Date.now();
+      if (now - lastTapTime < 300) {
+        tapCount++;
+        if (tapCount >= 2) {
+          if (P && P.gr) { P.vy = JF; P.gr = false; playSound(SFX_JUMP); }
+          tapCount = 0;
+        }
+      } else {
+        tapCount = 1;
+      }
+      lastTapTime = now;
+
+      // Hold near cave → dig
+      if (P && Math.abs(P.x - (LW - 200)) < 65) digHeld = true;
+
+      if (tx < W / 2) touchLeft = true; else touchRight = true;
+    });
+  }, { passive: false });
+
+  cv.addEventListener('touchmove', e => {
+    e.preventDefault();
+    touchLeft = false; touchRight = false;
+    Array.from(e.touches).forEach(t => {
+      const rect = cv.getBoundingClientRect();
+      const tx = (t.clientX - rect.left) / rect.width * W;
+      if (tx < W / 2) touchLeft = true; else touchRight = true;
+    });
+  }, { passive: false });
+
+  cv.addEventListener('touchend', e => {
+    e.preventDefault();
+    Array.from(e.changedTouches).forEach(t => delete touchTrack[t.identifier]);
+    if (Object.keys(touchTrack).length === 0) {
+      touchLeft = false; touchRight = false; digHeld = false;
+    } else {
+      touchLeft = false; touchRight = false;
+      Object.values(touchTrack).forEach(t => {
+        if (t.x < W/2) touchLeft = true; else touchRight = true;
+      });
+    }
+  }, { passive: false });
+
+  cv.addEventListener('touchcancel', e => {
+    e.preventDefault();
+    touchLeft = false; touchRight = false; digHeld = false; touchTrack = {};
+  }, { passive: false });
+}
+
+
+/* ============================================================
+   MAIN GAME LOOP
+   Runs at ~60fps via requestAnimationFrame.
+   Order: clear → bg → update → draw hazards → draw objects → draw player → HUD
+   ============================================================ */
+function loop() {
+  if (gs !== 'playing' && gs !== 'trivia') return;
+  fr++;
+  cx.clearRect(0, 0, W, H);
+  drawBg();
+
+  /* -- TRIVIA STATE: freeze game world, just show timebar -- */
+  if (gs === 'trivia') {
+    trivT -= 1 / 60;
+    const pct = Math.max(0, trivT / TRIVIA_TIME) * 100;
+    document.getElementById('tbar').style.width = pct + '%';
+    document.getElementById('tbar').style.background = pct > 50 ? '#4caf50' : pct > 25 ? '#f5c542' : '#e53935';
+    document.getElementById('t-time').textContent = 'Masa: ' + Math.ceil(trivT) + 's';
+    if (trivT <= 0) tTimeout();
+    // Still draw world frozen
+    hazards.forEach(h => drawH(h));
+    cols.forEach(c => drawCol(c));
+    cps.forEach(cp => drawCP(cp));
+    drawCave(); drawP(); drawProgress();
+    requestAnimationFrame(loop);
+    return;
+  }
+
+  /* -- NORMAL PLAYING STATE -- */
+  updateP();
+  updateHazards();
+  updateCols();
+  updateCPs();
+  updateCave();
+
+  // Draw world objects
+  hazards.forEach(h => drawH(h));
+  cols.forEach(c => drawCol(c));
+  cps.forEach(cp => drawCP(cp));
+  drawCave();
+  drawParticles();
+  drawP();
+  drawProgress();
+
+  // On-screen hint near cave
+  if (P && Math.abs(P.x - (LW - 200)) < 65) {
+    cx.fillStyle = 'rgba(255,255,255,0.6)';
+    cx.font = '12px sans-serif'; cx.textAlign = 'center';
+    cx.fillText(
+      hasShovel
+        ? 'Tahan Bawah / Hold untuk menggali (' + SHOVEL_DIG_TIME + 's)'
+        : 'Tahan Bawah / Hold untuk menggali (' + HANDS_DIG_TIME + 's)',
+      W / 2, H - 14
+    );
+  }
+
+  hud();
+  requestAnimationFrame(loop);
+}
+
+
+/* ============================================================
+   BUTTON EVENT LISTENERS
+   ============================================================ */
+
+// Start game — begins first player's turn
+document.getElementById('startBtn').addEventListener('click', () => {
+  document.getElementById('start-ov').style.display = 'none';
+  currentPlayerIdx = 0;
+  playerScores = new Array(totalPlayers).fill(0);
+  playerNames = new Array(totalPlayers).fill('');
+  init();
+  gs = 'playing';
+  loop();
+});
+
+// Next player button (multiplayer transition screen)
+document.getElementById('nextPlayerBtn').addEventListener('click', () => {
+  document.getElementById('next-player-ov').style.display = 'none';
+  currentPlayerIdx++;
+  init();
+  gs = 'playing';
+  loop();
+});
+
+// Save score on game over
+document.getElementById('saveScoreBtn').addEventListener('click', () => {
+  const name = document.getElementById('player-name-in').value.trim() || 'Penolong';
+  addToLB(name, getBestScore(), totalPlayers);
+  document.getElementById('saveScoreBtn').disabled = true;
+  document.getElementById('saveScoreBtn').textContent = 'Disimpan!';
+});
+
+// Restart from game over
+document.getElementById('restartBtn').addEventListener('click', () => {
+  document.getElementById('over-ov').style.display = 'none';
+  currentPlayerIdx = 0;
+  playerScores = new Array(totalPlayers).fill(0);
+  init();
+  gs = 'playing';
+  loop();
+});
+
+// Save score on win
+document.getElementById('winSaveBtn').addEventListener('click', () => {
+  const name = document.getElementById('win-name-in').value.trim() || 'Penolong';
+  addToLB(name, getBestScore(), totalPlayers);
+  document.getElementById('winSaveBtn').disabled = true;
+  document.getElementById('winSaveBtn').textContent = 'Disimpan!';
+});
+
+// Restart from win screen
+document.getElementById('winBtn').addEventListener('click', () => {
+  document.getElementById('win-ov').style.display = 'none';
+  currentPlayerIdx = 0;
+  playerScores = new Array(totalPlayers).fill(0);
+  init();
+  gs = 'playing';
+  loop();
+});
+
+// Leaderboard open/close buttons
+document.getElementById('lbBtnMain').addEventListener('click', showLB);
+document.getElementById('lbBtnOver').addEventListener('click', showLB);
+document.getElementById('lbBtnWin').addEventListener('click', showLB);
+document.getElementById('lb-close').addEventListener('click', hideLB);
+
+// Clear leaderboard
+document.getElementById('lb-clear').addEventListener('click', () => {
+  if (confirm('Padam semua rekod? Tindakan ini tidak boleh dibatalkan.')) {
+    saveLB([]);
+    renderLB();
+  }
+});
+
+// Initialise touch controls
+setupTouch();
+
+/* ============================================================
+   END OF GAME SCRIPT
+   ============================================================ */
+</script>
+</body>
+</html>
